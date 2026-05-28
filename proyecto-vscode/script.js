@@ -20,8 +20,9 @@
 // 1. CONEXIÓN CON HTML
 // =====================================================
 
+
 // Este selector se usa para capturar el formulario.
-const formulario = document.querySelector("#formularioTareas");
+const formulario = document.querySelector("#formTareas");
 
 const nombreTarea = document.querySelector("#nombreTarea");
 const asignatura = document.querySelector("#asignatura");
@@ -73,8 +74,11 @@ btnLimpiarFormulario.addEventListener("click", function () {
   formulario.reset();
 });
 
+
 btnLimpiarCompletadas.addEventListener("click", function () {
-  tareas = [];
+  tareas = tareas.filter(function (tarea) {
+    return !tarea.completada;
+  });
   dibujarTareas();
   actualizarContadores();
   mostrarMensaje("Se limpiaron las tareas completadas.", "exito");
@@ -136,6 +140,7 @@ function obtenerFechaHoy() {
 // 5. CREAR Y GUARDAR TAREA
 // =====================================================
 
+
 function agregarTarea() {
   const nuevaTarea = {
     id: Date.now(),
@@ -143,7 +148,7 @@ function agregarTarea() {
     asignatura: asignatura.value,
     fecha: fechaEntrega.value,
     prioridad: prioridad.value,
-    completada: true
+    completada: false // ahora empieza como pendiente
   };
 
   tareas.push(nuevaTarea);
@@ -154,6 +159,7 @@ function agregarTarea() {
 // =====================================================
 // 6. DIBUJAR TAREAS EN PANTALLA
 // =====================================================
+
 
 function dibujarTareas() {
   listaTareas.innerHTML = "";
@@ -179,16 +185,28 @@ function dibujarTareas() {
         </p>
       </div>
       <div class="tarea__acciones">
-        <button class="boton secundario" type="button" onclick="cambiarEstado(${tarea.id})">
+        <button class="boton secundario" type="button" data-accion="cambiar" data-id="${tarea.id}">
           ${tarea.completada ? "Marcar pendiente" : "Completar"}
         </button>
-        <button class="boton peligro" type="button" onclick="eliminarTarea(${indice})">
+        <button class="boton peligro" type="button" data-accion="eliminar" data-indice="${indice}">
           Eliminar
         </button>
       </div>
     `;
 
     listaTareas.appendChild(item);
+  });
+
+  // Delegación de eventos para los botones de acción
+  listaTareas.querySelectorAll('button[data-accion="cambiar"]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      cambiarEstado(Number(btn.dataset.id));
+    });
+  });
+  listaTareas.querySelectorAll('button[data-accion="eliminar"]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      eliminarTarea(Number(btn.dataset.indice));
+    });
   });
 }
 
@@ -202,14 +220,14 @@ function cambiarEstado(id) {
   });
 
   if (tarea) {
-    tarea.completada = true;
+    tarea.completada = !tarea.completada; // ✅ alterna el estado
     dibujarTareas();
     actualizarContadores();
   }
 }
 
 function eliminarTarea(indice) {
-  tareas.splice(indice + 1, 1);
+  tareas.splice(indice, 1); // ✅ elimina la tarea correcta
   dibujarTareas();
   actualizarContadores();
   mostrarMensaje("Tarea eliminada.", "exito");
@@ -218,13 +236,13 @@ function eliminarTarea(indice) {
 function obtenerTareasFiltradas() {
   if (filtroActual === "pendientes") {
     return tareas.filter(function (tarea) {
-      return tarea.completada;
+      return !tarea.completada; // ✅ pendientes son las NO completadas
     });
   }
 
   if (filtroActual === "completadas") {
     return tareas.filter(function (tarea) {
-      return !tarea.completada;
+      return tarea.completada; // ✅ completadas son las que sí lo están
     });
   }
 
@@ -243,8 +261,8 @@ function actualizarContadores() {
   const pendientes = tareas.length - completadas;
 
   totalTareas.textContent = tareas.length;
-  totalPendientes.textContent = completadas;
-  totalCompletadas.textContent = pendientes;
+  totalPendientes.textContent = pendientes;   // ✅ ahora muestra pendientes
+  totalCompletadas.textContent = completadas; // ✅ ahora muestra completadas
 }
 
 function limpiarErrores() {
